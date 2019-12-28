@@ -41,6 +41,7 @@ int main()
         // Note: If the type is incorrect, this will invoke UB. Don't do this unless the interface doesn't suffice.
         tz::gl::VBO* buf = obj.get<tz::gl::BufferType::Array>(vertex_buffer_id);
         
+        buf->resize(3 * sizeof(float));
         // VRAM will now contain the contiguous array {1.0f, 10.0f, 0.0f} and will be visible to DrawCommands using obj.
         buf->send(data);
 
