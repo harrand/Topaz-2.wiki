@@ -42,7 +42,7 @@ int main()
         tz::gl::VBO* buf = obj.get<tz::gl::BufferType::Array>(vertex_buffer_id);
         
         // VRAM will now contain the contiguous array {1.0f, 10.0f, 0.0f} and will be visible to DrawCommands using obj.
-        buf->set_data(data);
+        buf->send(data);
 
         // If we bind the buffer normally, we will need to make sure this Object is also bound:
         obj.bind();
