@@ -8,15 +8,15 @@ Topaz-2 always uses OpenGL as its rendering API. If you're familiar with OpenGL,
 
 Note: There are often aliases for specific buffer types. For example:
 
-`tz::gl::Buffer<tz::gl::BufferType::Array>` == `tz::gl::VertexBuffer` == `VBO`
+`tz::gl::Buffer<tz::gl::BufferType::Array>` == `tz::gl::VertexBuffer` == `tz::gl::VBO`
 
 # Buffers
-Buffers represent various blocks of VRAM. Buffers are specialised for a specific purpose. For example, a `tz::gl::VertexBuffer` has a contiguous block of memory available in VRAM which should store vertex data. "Vertex data" is a fairly arbitrary term -- I'm talking 3D positions, texture-coordinates, normals, tangents, bitangents etc...
+Buffers represent various blocks of VRAM. Buffers are specialised for a specific purpose. For example, a `tz::gl::VBO` has a contiguous block of memory available in VRAM which should store vertex data. "Vertex data" is a fairly arbitrary term -- I'm talking 3D positions, texture-coordinates, normals, tangents, bitangents etc...
 
 # Objects
 Objects are glorified collections of Buffers. At present, a Buffer can be owned by upto one Object at a time.
 
-Some Buffers require a parent Object to hold it to function properly. Some do not. It is planned to have an additional entry in the inheritance hierarchy to account for this (i.e the creation of some `DependentBuffer` subclass of `IBuffer`). As an example, `tz::gl::VertexBuffers` are expected to have an Object parent, but `tz::gl::ShaderStorageBuffers` need no Object parent to work properly.
+Some Buffers require a parent Object to hold it to function properly. Some do not. It is planned to have an additional entry in the inheritance hierarchy to account for this (i.e the creation of some `DependentBuffer` subclass of `IBuffer`). As an example, `tz::gl::VBO`s are expected to have an Object parent, but `tz::gl::SSBO`s need no Object parent to work properly.
 
 # Example
 ```cpp
@@ -39,7 +39,7 @@ int main()
         tz::gl::IBuffer* ibuf = obj[vertex_buffer_id];
         // We can also directly retrieve the concrete type if we know it.
         // Note: If the type is incorrect, this will invoke UB. Don't do this unless the interface doesn't suffice.
-        tz::gl::VertexBuffer* buf = obj.get<tz::gl::BufferType::Array>(vertex_buffer_id);
+        tz::gl::VBO* buf = obj.get<tz::gl::BufferType::Array>(vertex_buffer_id);
         
         // VRAM will now contain the contiguous array {1.0f, 10.0f, 0.0f} and will be visible to DrawCommands using obj.
         buf->set_data(data);
