@@ -5,6 +5,10 @@ Topaz-2 always uses OpenGL as its rendering API. If you're familiar with OpenGL,
 * `tz::gl::Object` ~= glVertexArray Object (VAO)
 * `tz::gl::IBuffer` ~= Generic Buffer Object Interface (Includes VBOs, IBOs, SSBOs, UBOs etc...)
 * `tz::gl::Buffer<T>` ~= Various specialisations of IBuffers
+* `tz::gl::Frame` ~= FrameBuffer Object (FBO)
+* `tz::gl::ShaderProgram` ~= GLSL Shader Program for the GPU
+* `tz::gl::Shader` ~= GLSL Shader Component (can be a vertex-shader, fragment-shader etc...)
+* `tz::gl::Format` ~= Vertex Attribute
 
 Note: There are often aliases for specific buffer types. For example:
 
@@ -18,42 +22,79 @@ Objects are glorified collections of Buffers. At present, a Buffer can be owned 
 
 Some Buffers require a parent Object to hold it to function properly. Some do not. It is planned to have an additional entry in the inheritance hierarchy to account for this (i.e the creation of some `DependentBuffer` subclass of `IBuffer`). As an example, `tz::gl::VBO`s are expected to have an Object parent, but `tz::gl::SSBO`s need no Object parent to work properly.
 
-# Example
+# Example: Minimalist Graphics Demo
 ```cpp
+#include "core/core.hpp"
+#include "gl/shader.hpp"
+#include "gl/shader_compiler.hpp"
 #include "gl/object.hpp"
+#include "gl/buffer.hpp"
+
+const char *vertexShaderSource = "#version 330 core\n"
+    "layout (location = 0) in vec3 aPos;\n"
+    "void main()\n"
+    "{\n"
+    "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+    "}\0";
+const char *fragmentShaderSource = "#version 330 core\n"
+    "out vec4 FragColor;\n"
+    "void main()\n"
+    "{\n"
+    "   FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
+    "}\n\0";
 
 int main()
 {
-    // tz::gl is initialised here. You cannot use tz::gl before initialisation.
-    tz::core::initialise("tz::gl Example");
-    {
-        // Some vertex data...
-        float data[3] = {1.0f, 10.0f, 0.0f};
+	// Minimalist Graphics Demo.
+	tz::core::initialise("Topaz Graphics Demo");
+	{
+                // No fancy compiler settings, a default compiler will be just fine.
+		tz::gl::ShaderCompiler cpl;
+		tz::gl::ShaderProgram prg;
+                // Load in, compile and link together our miniamlist vertex and fragment shader.
+		tz::gl::Shader* vs = prg.emplace(tz::gl::ShaderType::Vertex);
+		vs->upload_source(vertexShaderSource);
+		tz::gl::Shader* fs = prg.emplace(tz::gl::ShaderType::Fragment);
+		fs->upload_source(fragmentShaderSource);
 
-        // Declare our object that the VertexBuffer needs.
-        tz::gl::Object obj;
-        // Create a VertexBuffer within the Object, and give us an opaque handle we can use to retrieve the buffer.
-        std::size_t vertex_buffer_id = obj.emplace_buffer<tz::gl::BufferType::Array>();
-        // Note: These handles are persistent -- They will remain valid for the entire lifetime of the Object unless you erase it. Note that erasing Buffer handle 0 from the Object does not invalidate any of the other Buffers.
-        // We can trivially retrieve a pointer to the interface using the opaque handle.
-        tz::gl::IBuffer* ibuf = obj[vertex_buffer_id];
-        // We can also directly retrieve the concrete type if we know it.
-        // Note: If the type is incorrect, this will invoke UB. Don't do this unless the interface doesn't suffice.
-        tz::gl::VBO* buf = obj.get<tz::gl::BufferType::Array>(vertex_buffer_id);
-        
-        buf->resize(3 * sizeof(float));
-        // VRAM will now contain the contiguous array {1.0f, 10.0f, 0.0f} and will be visible to DrawCommands using obj.
-        buf->send(data);
+                // Let the compiler do its thing. Avoiding diagnostic checking here (for the sake of simplicity) -- Always check the returned diagnostic for both compile and link invocation!
+		cpl.compile(*vs);
+		cpl.compile(*fs);
+		cpl.link(prg);
 
-        // If we bind the buffer normally, we will need to make sure this Object is also bound:
-        obj.bind();
-        buf->bind();
-        // But because we created the Buffer in-place, we can use the opaque-handle to mitigate the risk of the wrong Object being bound:
-        obj.bind_child(vertex_buffer_id);
-        // The two code fragments are equivalent.
-        // The Object can now be referenced in a DrawCommand and invoked to render the data within the buffer.
-    }
-    tz::core::terminate();
-    return 0;
+		float vertices[] = {
+        -0.5f, -0.5f, 0.0f, // left  
+         0.5f, -0.5f, 0.0f, // right 
+         0.0f,  0.5f, 0.0f  // top   
+    	};
+		tz::gl::Object o;
+		std::size_t vbo_id = o.emplace_buffer<tz::gl::BufferType::Array>();
+		tz::gl::VBO* vbo = o.get<tz::gl::BufferType::Array>(vbo_id);
+
+		vbo->bind();
+		vbo->resize(sizeof(vertices));
+		vbo->send(vertices);
+
+                // Use the predefined format fmt::three_floats to make life super easy here.
+		o.format(vbo_id, tz::gl::fmt::three_floats);
+
+		vbo->unbind();
+		o.unbind();
+
+		tz::core::IWindow& wnd = tz::core::get().window();
+		while(!wnd.is_close_requested())
+		{
+                        // Without tz::render, this is a slight ball-ache. If you're willing to use tz::render, Devices will make this alot more manageable.
+			glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+        	        glClear(GL_COLOR_BUFFER_BIT);
+			prg.bind();
+			o.bind();
+			glDrawArrays(GL_TRIANGLES, 0, 3);
+
+			wnd.update();
+			tz::core::update();
+		}
+	}
+	tz::core::terminate();
 }
 ```
