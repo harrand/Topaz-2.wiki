@@ -98,3 +98,5 @@ int main()
 	tz::core::terminate();
 }
 ```
+# Output
+![Topaz Graphics Demo](https://i.imgur.com/H7ean0l.png)
