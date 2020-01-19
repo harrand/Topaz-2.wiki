@@ -120,7 +120,7 @@ int main()
 		glClearColor(0.0f, 0.3f, 0.15f, 1.0f);
 		while(!wnd.is_close_requested())
 		{
-        	wnd.get_frame()->clear();
+        	        wnd.get_frame()->clear();
 			prg.bind();
 			o.bind();
 			o.render(1);
