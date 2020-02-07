@@ -9,6 +9,7 @@ Topaz-2 always uses OpenGL as its rendering API. If you're familiar with OpenGL,
 * `tz::gl::ShaderProgram` ~= GLSL Shader Program for the GPU
 * `tz::gl::Shader` ~= GLSL Shader Component (can be a vertex-shader, fragment-shader etc...)
 * `tz::gl::Format` ~= Vertex Attribute
+* `tz::gl::Texture` ~= OpenGL Texture
 
 Note: There are often aliases for specific buffer types. For example:
 
@@ -17,10 +18,31 @@ Note: There are often aliases for specific buffer types. For example:
 # Buffers
 Buffers represent various blocks of VRAM. Buffers are specialised for a specific purpose. For example, a `tz::gl::VBO` has a contiguous block of memory available in VRAM which should store vertex data. "Vertex data" is a fairly arbitrary term -- I'm talking 3D positions, texture-coordinates, normals, tangents, bitangents etc...
 
+By default, Buffers are unmanaged.
+
+### Managed Buffers
+Managed buffers are special in that they have additional functionality useful for managing buffer data. Managed Buffers can mark parts of its data-store using regions. It can also provide an offset and byte-size for a given region to access the region data. Note that for terminal managed buffers, this doesn't even require any data copying.
+
+# Regions
+Regions label a subset of buffer data with a name. The subset is a contiguous block of memory. They are very useful for remembering where certain data attributes can be found, especially if one buffer will be storing many meshes.
+
 # Objects
-Objects are glorified collections of Buffers. At present, a Buffer can be owned by upto one Object at a time.
+Objects are glorified collections of Buffers (be they managed or not). At present, a Buffer can be owned by upto one Object at a time.
 
 Some Buffers require a parent Object to hold it to function properly. Some do not. It is planned to have an additional entry in the inheritance hierarchy to account for this (i.e the creation of some `DependentBuffer` subclass of `IBuffer`). As an example, `tz::gl::VBO`s are expected to have an Object parent, but `tz::gl::SSBO`s need no Object parent to work properly.
+
+# Managers
+Managers are a special tz::gl::Object which automatically creates multiple data and index buffers (one terminal, one nonterminal) and can easily add new meshes. It can also easily provide the mesh data back again via taking a copy (stored in an OwningBlock). It also contains an 'attrib' method which can easily specify vertex attribute information to OpenGL simply by taking a region name.
+
+You are free to choose whether to add data into a terminal or nonterminal buffer for optimisation reasons. However the onus is on you to remember which type of buffer you stored your data into:
+* `tz::gl::Data::Static` represents the nonterminal vertex buffer
+* `tz::gl::Data::Dynamic` represents the terminal vertex buffer
+* `tz::gl::Indices::Static` represents the nonterminal index buffer
+* `tz::gl::Indices::Dynamic` represents the terminal index buffer.
+
+Note: I don't expect any use-cases for a terminal index buffer to arise anytime soon, so that specific attribute is likely to become deprecated soon.
+
+
 
 # Example: Minimalist Graphics Demo
 ```cpp
