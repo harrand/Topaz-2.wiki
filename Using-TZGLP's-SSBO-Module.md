@@ -91,17 +91,17 @@ int main()
         std::size_t ssbo_id = ssbo_module->get_buffer_id(ssbo_module->size() - 1);
         tz::gl::SSBO* ssbo = o.get<tz::gl::BufferType::ShaderStorage>(ssbo_id);
 
-		tz::gl::ShaderCompiler cpl;
-		tz::gl::ShaderProgram prg;
-		tz::gl::Shader* vs = prg.emplace(tz::gl::ShaderType::Vertex);
+	tz::gl::ShaderCompiler cpl;
+	tz::gl::ShaderProgram prg;
+	tz::gl::Shader* vs = prg.emplace(tz::gl::ShaderType::Vertex);
         // We want to upload the preprocessed source.
-		vs->upload_source(pre.result());
-		tz::gl::Shader* fs = prg.emplace(tz::gl::ShaderType::Fragment);
-		fs->upload_source(fragmentShaderSource);
+	vs->upload_source(pre.result());
+	tz::gl::Shader* fs = prg.emplace(tz::gl::ShaderType::Fragment);
+	fs->upload_source(fragmentShaderSource);
 
-		cpl.compile(*vs);
-		cpl.compile(*fs);
-		cpl.link(prg);
+	cpl.compile(*vs);
+	cpl.compile(*fs);
+	cpl.link(prg);
 
 		const float vertices[] = {
         -0.5f, -0.5f, 0.0f, // left  
@@ -109,66 +109,65 @@ int main()
          0.0f,  0.5f, 0.0f  // top   
     	};
 
-		ssbo->bind();
-		ssbo->terminal_resize(sizeof(vertices));
-		tz::mem::UniformPool<float> vertex_pool = ssbo->map_pool<float>();
-		for(std::size_t i = 0; i < vertex_pool.capacity(); i++)
-			vertex_pool.set(i, vertices[i]);
-		auto add_pos = [&vertex_pool](float x, float y, float z)
+	ssbo->bind();
+	ssbo->terminal_resize(sizeof(vertices));
+	tz::mem::UniformPool<float> vertex_pool = ssbo->map_pool<float>();
+	for(std::size_t i = 0; i < vertex_pool.capacity(); i++)
+		vertex_pool.set(i, vertices[i]);
+	auto add_pos = [&vertex_pool](float x, float y, float z)
+	{
+		vertex_pool[0] += x;
+		vertex_pool[3] += x;
+		vertex_pool[6] += x;
+
+		vertex_pool[1] += y;
+		vertex_pool[4] += y;
+		vertex_pool[7] += y;
+
+		vertex_pool[2] += z;
+		vertex_pool[5] += z;
+		vertex_pool[8] += z;
+	};
+
+	ssbo->unbind();
+	o.unbind();
+
+	tz::core::IWindow& wnd = tz::core::get().window();
+	wnd.register_this();
+	wnd.emplace_custom_key_listener([&add_pos](tz::input::KeyPressEvent e)
+	{
+		switch(e.key)
 		{
-			vertex_pool[0] += x;
-			vertex_pool[3] += x;
-			vertex_pool[6] += x;
-
-			vertex_pool[1] += y;
-			vertex_pool[4] += y;
-			vertex_pool[7] += y;
-
-			vertex_pool[2] += z;
-			vertex_pool[5] += z;
-			vertex_pool[8] += z;
-		};
-
-	    ssbo->unbind();
-		o.unbind();
-
-		tz::core::IWindow& wnd = tz::core::get().window();
-		wnd.register_this();
-		wnd.emplace_custom_key_listener([&add_pos](tz::input::KeyPressEvent e)
-		{
-			switch(e.key)
-			{
-			case GLFW_KEY_W:
-				add_pos(0.0f, 0.05f, 0.0f);
-				tz::debug_printf("moving forward.\n");
-			break;
-			case GLFW_KEY_S:
-				add_pos(0.0f, -0.05f, 0.0f);
-				tz::debug_printf("moving backward.\n");
-			break;
-			case GLFW_KEY_A:
-				add_pos(-0.05f, 0.0f, 0.0f);
-				tz::debug_printf("moving left\n");
-			break;
-			case GLFW_KEY_D:
-				add_pos(0.05f, 0.0f, 0.0f);
-				tz::debug_printf("moving right\n");
-			break;
-			}
-		});
-
-		glClearColor(0.0f, 0.3f, 0.15f, 1.0f);
-		while(!wnd.is_close_requested())
-		{
-        	wnd.get_frame()->clear();
-			prg.bind();
-			o.bind();
-            ssbo->bind();
-			o.render(1);
-
-			wnd.update();
-			tz::core::update();
+		case GLFW_KEY_W:
+			add_pos(0.0f, 0.05f, 0.0f);
+			tz::debug_printf("moving forward.\n");
+		break;
+		case GLFW_KEY_S:
+			add_pos(0.0f, -0.05f, 0.0f);
+			tz::debug_printf("moving backward.\n");
+		break;
+		case GLFW_KEY_A:
+			add_pos(-0.05f, 0.0f, 0.0f);
+			tz::debug_printf("moving left\n");
+		break;
+		case GLFW_KEY_D:
+			add_pos(0.05f, 0.0f, 0.0f);
+			tz::debug_printf("moving right\n");
+		break;
 		}
+	});
+
+	glClearColor(0.0f, 0.3f, 0.15f, 1.0f);
+	while(!wnd.is_close_requested())
+	{
+        wnd.get_frame()->clear();
+		prg.bind();
+		o.bind();
+		ssbo->bind();
+		o.render(1);
+
+		wnd.update();
+		tz::core::update();
 	}
 	tz::core::terminate();
 }
