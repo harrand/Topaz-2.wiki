@@ -8,8 +8,15 @@ Topaz-2 always uses OpenGL as its rendering API. If you're familiar with OpenGL,
 * `tz::gl::Frame` ~= FrameBuffer Object (FBO)
 * `tz::gl::ShaderProgram` ~= GLSL Shader Program for the GPU
 * `tz::gl::Shader` ~= GLSL Shader Component (can be a vertex-shader, fragment-shader etc...)
+* `tz::gl::ShaderCompiler` ~= Represents a generic shader compiler. At present only exists as the driver-provided shader compiler, but custom shader compilation may be offered in the future.
+* `tz::gl::ShaderPreprocessor` ~= Represents a generic shader preprocessor. This is the driving force behind TZGLP (tz::gl Preprocessing)
 * `tz::gl::Format` ~= Vertex Attribute
 * `tz::gl::Texture` ~= OpenGL Texture
+* `tz::gl::TextureSentinel` ~= Runtime-checking class responsible for sanity-checking OpenGL Bindless Texture usage in tz::gl::Textures. One instance exists globally which all tz::gl::Textures call into. Responsible for hard-asserting to protect against the hazards of bindless texture misuse.
+* `tz::gl::Image<PixelType>` ~= Generalisation of bitmap images
+* `tz::gl::IndexSnippet` ~= Represents a contiguous region of indices within an existing IBO.
+* `tz::gl::IndexSnippetList` ~= Represents a collection of zero or more IndexSnippets.
+* `tz::gl::Manager` ~= Specialised, managed `tz::gl::Object` using a standardised buffer format for rendering. Should be preferred over normal Objects unless an alternative format is required (such as ImGui support).
 
 Note: There are often aliases for specific buffer types. For example:
 
@@ -41,8 +48,6 @@ You are free to choose whether to add data into a terminal or nonterminal buffer
 * `tz::gl::Indices::Dynamic` represents the terminal index buffer.
 
 Note: I don't expect any use-cases for a terminal index buffer to arise anytime soon, so that specific attribute is likely to become deprecated soon.
-
-
 
 # Example: Minimalist Graphics Demo
 ```cpp
